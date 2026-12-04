@@ -1,0 +1,12 @@
+# The app lives in the biotech-lab-netlify/ subfolder. Paths below are relative to `base`.
+[build]
+  base = "biotech-lab-netlify"
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
