@@ -1448,11 +1448,9 @@
 
 	        <div class="data-input-section" style="margin-bottom: 1.5rem;">
 	            <h3>Record Keeping</h3>
-	            <div class="form-grid">
-	                <div class="form-group">
-	                    <label>Experiment Title (prints on notes)</label>
-	                    <input type="text" id="experiment-title" placeholder="e.g., GMO Screen Run 04-25-2026" maxlength="80">
-	                </div>
+	            <div class="form-group">
+	                <label>Experiment Title (prints on notes)</label>
+	                <input type="text" id="experiment-title" placeholder="e.g., GMO Screen Run 04-25-2026" maxlength="80">
 	            </div>
 	        </div>
 
@@ -2054,6 +2052,38 @@
                 .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; font-size: 6.8pt; color: #64748b; }
                 .sign div { border-top: 1px solid #0f172a; padding-top: 2px; }
                 .foot { margin-top: 7px; font-size: 6.3pt; color: #94a3b8; display: flex; justify-content: space-between; }
+                .note.compact { width: 100%; margin: 0; border-radius: 8px; }
+                .note.compact .band { height: 4px; }
+                .note.compact .note-body { padding: 5px 6px; }
+                .note.compact .top { gap: 5px; margin-bottom: 4px; }
+                .note.compact .kicker { font-size: 5.5pt; letter-spacing: .08em; }
+                .note.compact .title { font-size: 9pt; overflow-wrap: anywhere; }
+                .note.compact .meta { font-size: 5.8pt; line-height: 1.25; }
+                .note.compact .chips { gap: 3px; margin: 3px 0 1px; }
+                .note.compact .chip { padding: 2px 5px; font-size: 6pt; }
+                .note.compact table { table-layout: fixed; margin-top: 4px; }
+                .note.compact th, .note.compact td { padding: 2px; font-size: 5.6pt; line-height: 1.15; overflow-wrap: anywhere; }
+                .note.compact .chk { width: 12px; }
+                .note.compact .box { width: 7px; height: 7px; }
+                .note.compact .pipette { background: #d1fae5 !important; color: #065f46; font-weight: 800; }
+                .note.compact .flag { background: #fef3c7 !important; color: #92400e; }
+                .note.compact .dilution-table th:nth-child(1),
+                .note.compact .cocktail-table th:nth-child(1) { width: 5%; }
+                .note.compact .dilution-table th:nth-child(2),
+                .note.compact .dilution-table th:nth-child(2) { width: 25%; }
+                .note.compact .dilution-table th:nth-child(n+3) { width: 14%; }
+                .note.compact .dilution-table th:nth-child(6) { width: 28%; }
+                .note.compact .cocktail-table th:nth-child(2),
+                .note.compact .cocktail-table th:nth-child(2) { width: 35%; }
+                .note.compact .cocktail-table th:nth-child(3),
+                .note.compact .cocktail-table th:nth-child(4) { width: 30%; }
+                .note.compact .component-name { display: block; }
+                .note.compact .component-concentration { display: block; margin-top: 1px; color: #64748b; font-size: 5pt; white-space: nowrap; }
+                .note.compact .labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 5px; margin-top: 5px; }
+                .note.compact .label-field { min-width: 0; min-height: 14px; border-bottom: 1px solid #94a3b8; font-size: 5.5pt; color: #334155; overflow: hidden; white-space: nowrap; }
+                .note.compact .label-field b { color: #065f46; }
+                .note.compact .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                .note.compact:not(:last-child) { break-after: page; page-break-after: always; }
             `;
         }
 
@@ -2071,7 +2101,7 @@
             return typeof html2canvas !== 'undefined';
         }
 
-        async function captureHtml(html, width = 900) {
+        async function captureHtml(html, width = 900, styles = getPictureExportStyles()) {
             await ensureHtml2Canvas();
             const host = document.createElement('div');
             host.style.position = 'fixed';
@@ -2085,7 +2115,7 @@
             exportNode.className = 'force-light';
             exportNode.style.width = `${width}px`;
             exportNode.style.background = '#ffffff';
-            exportNode.innerHTML = `<style>${getPictureExportStyles()}</style>${html}`;
+            exportNode.innerHTML = `<style>${styles}</style>${html}`;
             host.appendChild(exportNode);
             document.body.appendChild(host);
             try {
@@ -2180,9 +2210,9 @@
         }
         function noteHeadHtml(kicker) {
             const t = (document.getElementById('experiment-title')?.value || '').trim();
-            const op = (document.getElementById('operator')?.value || '').trim(), d = new Date();
+            const d = new Date();
             return `<div class="band"></div><div class="note-body"><div class="top"><div><div class="kicker">${kicker}</div><div class="title">${t ? escapeHtml(t) : 'Untitled run'}</div></div>
-                <div class="meta"><b>${d.toLocaleDateString()}</b> ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}<br>Run <b>${runCode()}</b>${op ? '<br>' + escapeHtml(op) : ''}</div></div>`;
+                <div class="meta"><b>${d.toLocaleDateString()}</b><br>${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div>`;
         }
         function noteFootHtml(extra = '') {
             const nts = (document.getElementById('run-notes')?.value || '').trim();
@@ -2190,20 +2220,19 @@
                 <div class="sign"><div>Prepared by</div><div>Checked by</div></div><div class="foot"><span>BioLab · ${runCode()}</span><span>${extra}</span></div></div>`;
         }
         function buildDilutionPrintableHtml() {
-            const c2Values = [...new Set(dilutionSamples.map(smp => formatNumber(smp.c2)))];
-            const totalDil = dilutionSamples.reduce((a, smp) => a + smp.diluent, 0);
-            const small = dilutionSamples.some(smp => smp.v1 < MIN_PIP || smp.diluent < MIN_PIP);
-            const rows = dilutionSamples.map((smp) => `<tr><td class="chk"><span class="box"></span></td><td class="name">${escapeHtml(smp.name)}</td>
-                <td class="num">${formatNumber(smp.c1)}</td><td class="num">${formatNumber(smp.c2)}</td><td class="num">${formatNumber(smp.v2)}</td>
-                <td class="num strong ${smp.v1 < MIN_PIP ? 'flag' : ''}">${smp.v1 < MIN_PIP ? '⚠ ' : ''}${formatNumber(smp.v1)}</td>
-                <td class="num strong ${smp.diluent < MIN_PIP ? 'flag' : ''}">${smp.diluent < MIN_PIP ? '⚠ ' : ''}${formatNumber(smp.diluent)}</td></tr>`).join('');
-            return `<section class="note">${noteHeadHtml('Dilution · C₁V₁ = C₂V₂')}
-                <div class="chips"><span class="chip">Samples <b>${dilutionSamples.length}</b></span><span class="chip">Target C₂ <b>${c2Values.join(', ')}${c2Values.length > 1 ? ' (mixed)' : ''}</b></span>
-                <span class="chip">Diluent to prep <b>${formatNumber(totalDil)} µL</b></span><span class="chip">+10% spare <b>${formatNumber(totalDil * 1.1)} µL</b></span></div>
-                <table><thead><tr><th class="chk">✓</th><th>Sample</th><th>C₁</th><th>C₂</th><th>V₂ µL</th><th>Stock µL</th><th>Diluent µL</th></tr></thead><tbody>${rows}</tbody></table>
-                ${small ? '<div class="warnline">⚠ Under 0.5 µL is hard to pipette accurately. Consider an intermediate dilution.</div>' : ''}
-                <div class="write-in"><div class="write-in-item"><strong>Diluent:</strong></div><div class="write-in-item"><strong>Lot / Exp:</strong></div></div>
-                ${noteFootHtml('Bold volumes are what you pipette')}</section>`;
+            const pageSize = 8;
+            const pages = [];
+            for (let start = 0; start < dilutionSamples.length; start += pageSize) {
+                const rows = dilutionSamples.slice(start, start + pageSize).map((smp) => `<tr><td class="chk"><span class="box"></span></td><td class="name">${escapeHtml(smp.name)}</td>
+                    <td class="num">${formatNumber(smp.c1)}</td><td class="num">${formatNumber(smp.c2)}</td><td class="num">${formatNumber(smp.v2)}</td>
+                    <td class="num strong pipette ${smp.v1 < MIN_PIP ? 'flag' : ''}">${smp.v1 < MIN_PIP ? '⚠ ' : ''}${formatNumber(smp.v1)}</td>
+                    <td class="num strong pipette ${smp.diluent < MIN_PIP ? 'flag' : ''}">${smp.diluent < MIN_PIP ? '⚠ ' : ''}${formatNumber(smp.diluent)}</td></tr>`).join('');
+                pages.push(`<section class="note compact">${noteHeadHtml('Dilution · C₁V₁ = C₂V₂')}
+                    <div class="chips"><span class="chip">Samples to dilute <b>${dilutionSamples.length}</b>${dilutionSamples.length > pageSize ? ` · ${start + 1}–${Math.min(start + pageSize, dilutionSamples.length)}` : ''}</span></div>
+                    <table class="dilution-table"><thead><tr><th class="chk" rowspan="2">✓</th><th rowspan="2">Sample</th><th rowspan="2">C₁</th><th rowspan="2">C₂</th><th rowspan="2">V₂ µL</th><th colspan="2">Pipette µL</th></tr><tr><th>V₁</th><th>Water</th></tr></thead><tbody>${rows}</tbody></table>
+                    </section>`);
+            }
+            return pages.join('');
         }
 
         function buildCocktailPrintableHtml() {
@@ -2212,43 +2241,50 @@
             const reactionVol = g('cocktail-vol'), extraPercent = g('cocktail-extra');
             const master = g('comp-master'), masterStockX = g('comp-master-stock'), fwd = g('comp-fwd'), fwdStock = g('comp-fwd-stock');
             const rev = g('comp-rev'), revStock = g('comp-rev-stock'), probe = g('comp-probe'), probeStock = g('comp-probe-stock'), sample = g('comp-sample');
-            const dna = parseFloat(document.getElementById('comp-dna-concentration').value);
             const { water, overage, mixTarget } = computeCocktailWater(reactionVol, master, fwd, rev, probe, sample);
             const n = Math.ceil(numReactions * (1 + (extraPercent / 100)));
             const perMix = master + fwd + rev + probe + water;
-            const fin = (stock, vol) => (reactionVol > 0 ? stock * vol / reactionVol : 0);
-            const line = (name, stock, final, per) => `<tr><td class="chk"><span class="box"></span></td><td>${name}</td><td class="num">${stock}</td><td class="num">${final}</td><td class="num">${formatNumber(per)}</td><td class="num strong">${formatNumber(per * n)}</td></tr>`;
-            return `<section class="note">${noteHeadHtml('PCR cocktail')}
-                <div class="chips"><span class="chip">Reactions <b>${numReactions}</b></span><span class="chip">+${formatNumber(extraPercent)}% → <b>${n}</b> prepared</span>
-                <span class="chip">Final <b>${formatNumber(reactionVol)} µL</b></span><span class="chip">Sample <b>${formatNumber(sample)} µL</b></span>
-                <span class="chip">Mix / rxn <b class="${Math.abs(perMix - mixTarget) > 0.01 ? 'warn' : ''}">${formatNumber(perMix)} µL</b></span></div>
-                ${overage > 0 ? `<div class="warnline">Over by ${formatNumber(overage)} µL vs mix target (water forced to 0)</div>` : ''}
-                <div class="write-in">
-                    <div class="write-in-item"><strong>Master Mix Label:</strong></div>
-                    <div class="write-in-item"><strong>Lot / Exp:</strong></div>
-                    <div class="write-in-item wide primer-fields"><span><strong>F:</strong> __________</span><span><strong>R:</strong> __________</span><span><strong>P:</strong> __________</span></div>
-                    <div class="write-in-item"><strong>DNA Concentration:</strong> ${Number.isFinite(dna) ? `${formatNumber(dna)} ng/µL` : ''}</div>
-                    <div class="write-in-item"><strong>PC Date:</strong></div>
-                    <div class="write-in-item"><strong>NMC Date:</strong></div>
+            const finalConcentration = (stock, volume) => reactionVol > 0 ? stock * volume / reactionVol : 0;
+            const concentration = (stock, volume, unit) => `${formatNumber(finalConcentration(stock, volume))} ${unit}`;
+            const line = (name, conc, per) => `<tr><td class="chk"><span class="box"></span></td><td><span class="component-name">${name}</span>${conc ? `<small class="component-concentration">${conc}</small>` : ''}</td><td class="num">${formatNumber(per)}</td><td class="num pipette">${formatNumber(per * n)}</td></tr>`;
+            return `<section class="note compact">${noteHeadHtml('PCR cocktail')}
+                <div class="chips">
+                    <span class="chip">Samples <b>${numReactions}</b> · +${formatNumber(extraPercent)}% error → <b>${n} mixes</b></span>
+                    <span class="chip">Final <b>${formatNumber(reactionVol)} µL</b></span>
+                    <span class="chip">Mix <b class="${Math.abs(perMix - mixTarget) > 0.01 ? 'warn' : ''}">${formatNumber(perMix)} µL</b> + sample <b>${formatNumber(sample)} µL</b></span>
+                    <span class="chip">Mix total <b>${formatNumber(perMix * n)} µL</b></span>
                 </div>
-                <table><thead><tr><th class="chk">✓</th><th>Component</th><th>Stock</th><th>Final</th><th>µL / rxn</th><th>Total µL (${n})</th></tr></thead><tbody>
-                    ${line('Master Mix', formatNumber(masterStockX) + 'x', formatNumber(fin(masterStockX, master)) + 'x', master)}
-                    ${line('Forward primer', formatNumber(fwdStock) + ' µM', formatNumber(fin(fwdStock, fwd)) + ' µM', fwd)}
-                    ${line('Reverse primer', formatNumber(revStock) + ' µM', formatNumber(fin(revStock, rev)) + ' µM', rev)}
-                    ${line('Probe', formatNumber(probeStock) + ' µM', formatNumber(fin(probeStock, probe)) + ' µM', probe)}
-                    ${line('Water', '–', '–', water)}
-                    <tr class="total"><td></td><td>COCKTAIL</td><td></td><td></td><td class="num">${formatNumber(perMix)}</td><td class="num">${formatNumber(perMix * n)}</td></tr>
+                ${overage > 0 ? `<div class="warnline">Components exceed mix target by ${formatNumber(overage)} µL</div>` : ''}
+                <div class="labels">
+                    <div class="label-field"><b>Master mix:</b></div>
+                    <div class="label-field"><b>F primer:</b></div>
+                    <div class="label-field"><b>R primer:</b></div>
+                    <div class="label-field"><b>Probe:</b></div>
+                    <div class="label-field"><b>PC:</b></div>
+                    <div class="label-field"><b>NMC:</b></div>
+                </div>
+                <table class="cocktail-table"><thead><tr><th class="chk">✓</th><th>Component <small>(final concentration)</small></th><th>µL / rxn</th><th>Prep µL (${n})</th></tr></thead><tbody>
+                    ${line('Master mix', concentration(masterStockX, master, 'x'), master)}
+                    ${line('F primer', concentration(fwdStock, fwd, 'µM'), fwd)}
+                    ${line('R primer', concentration(revStock, rev, 'µM'), rev)}
+                    ${line('Probe', concentration(probeStock, probe, 'µM'), probe)}
+                    ${line('Water', '', water)}
+                    <tr class="total"><td></td><td>Mix total</td><td class="num">${formatNumber(perMix)}</td><td class="num pipette">${formatNumber(perMix * n)}</td></tr>
                 </tbody></table>
-                <div class="chips"><span class="chip">Per tube: <b>${formatNumber(perMix)} µL mix + ${formatNumber(sample)} µL sample = ${formatNumber(perMix + sample)} µL</b></span></div>
-                ${noteFootHtml('Tick each component as you add it')}</section>`;
+                </section>`;
         }
 
         function exportDilution() {
-            captureHtml(buildDilutionPrintableHtml()).then((canvas) => exportCanvas(canvas, 'dilution'));
+            const printableHtml = buildDilutionPrintableHtml();
+            if (!printableHtml) {
+                toast('Add at least one dilution sample before saving a picture.');
+                return;
+            }
+            captureHtml(printableHtml, 269, getPrintNoteStyles()).then((canvas) => exportCanvas(canvas, 'dilution'));
         }
 
         function exportCocktail() {
-            captureHtml(buildCocktailPrintableHtml()).then((canvas) => exportCanvas(canvas, 'cocktail'));
+            captureHtml(buildCocktailPrintableHtml(), 269, getPrintNoteStyles()).then((canvas) => exportCanvas(canvas, 'cocktail'));
         }
 
         function exportAnalysis() {
@@ -2509,7 +2545,7 @@
             }
         }
 
-        function openNotePrintWindow(title, printableHtml) {
+        function openNotePrintWindow(title, printableHtml, paperSize = 'auto') {
             const win = window.open('', '_blank', 'width=600,height=700');
             if (!win) {
                 toast('Please allow popups to enable printing.');
@@ -2519,6 +2555,7 @@
 <html><head><title>${escapeHtml(title)}</title>
 <style>
 ${getPrintNoteStyles()}
+${paperSize === 'sticky' ? '@page { size: 3in 3in; margin: 0.1in; } html, body { width: 2.8in; margin: 0 auto; }' : ''}
 </style>
 </head><body>
 ${printableHtml}
@@ -2536,7 +2573,7 @@ ${printableHtml}
                 return;
             }
             const title = (document.getElementById('experiment-title')?.value || 'Dilution Printout').trim();
-            openNotePrintWindow(title, buildDilutionPrintableHtml());
+            openNotePrintWindow(title, buildDilutionPrintableHtml(), 'sticky');
         }
 
         function updateDilutionC2() {
@@ -2595,7 +2632,7 @@ ${printableHtml}
 
 	        function printCocktail() {
             const title = (document.getElementById('experiment-title')?.value || 'PCR Cocktail').trim();
-            openNotePrintWindow(title, buildCocktailPrintableHtml());
+            openNotePrintWindow(title, buildCocktailPrintableHtml(), 'sticky');
             return;
 
             // Legacy implementation retained below for reference.
