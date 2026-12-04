@@ -1,0 +1,10 @@
+{
+  "name": "Biotech Office Laboratory",
+  "short_name": "BioLab",
+  "description": "Dilution, cocktail, plate and PCR tools for the lab",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eef8f4",
+  "theme_color": "#10b981",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
